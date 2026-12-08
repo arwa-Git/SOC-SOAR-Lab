@@ -1,0 +1,585 @@
+<title>Lab SOC &amp; SOAR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout : journal de bord éditorial en colonne unique, bandes pleine largeur + colonne centrée 940px ; palette SOC/terminal, mono pour les données techniques */
+:root{
+  --bg:#f5f7fa;
+  --surface:#ffffff;
+  --surface-2:#eceff4;
+  --fg:#17202e;
+  --muted:#586274;
+  --border:#d7dde6;
+  --accent:#0b6b8a;
+  --accent-2:#0e7490;
+  --accent-soft:rgba(11,107,138,0.10);
+  --ok:#157f45;
+  --ok-soft:rgba(21,127,69,0.12);
+  --warn:#9a5b06;
+  --warn-soft:rgba(154,91,6,0.12);
+  --crit:#b3261e;
+  --crit-soft:rgba(179,38,30,0.10);
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1017;--surface:#121a24;--surface-2:#182332;--fg:#e7edf5;--muted:#95a3b6;--border:#263345;
+    --accent:#3fc9e3;--accent-2:#5bd7ee;--accent-soft:rgba(63,201,227,0.14);
+    --ok:#46d07f;--ok-soft:rgba(70,208,127,0.15);--warn:#f2b541;--warn-soft:rgba(242,181,65,0.15);
+    --crit:#f3736a;--crit-soft:rgba(243,115,106,0.16);
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1017;--surface:#121a24;--surface-2:#182332;--fg:#e7edf5;--muted:#95a3b6;--border:#263345;
+  --accent:#3fc9e3;--accent-2:#5bd7ee;--accent-soft:rgba(63,201,227,0.14);
+  --ok:#46d07f;--ok-soft:rgba(70,208,127,0.15);--warn:#f2b541;--warn-soft:rgba(242,181,65,0.15);
+  --crit:#f3736a;--crit-soft:rgba(243,115,106,0.16);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{width:100%;max-width:940px;margin-inline:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--font-display);text-wrap:balance;line-height:1.2;margin:0}
+p{margin:0}
+a{color:var(--accent-2);text-decoration:none}
+a:hover{text-decoration:underline}
+code,kbd{font-family:var(--font-mono)}
+strong{color:var(--fg);font-weight:600}
+em{font-style:normal;color:var(--accent-2);font-weight:500}
+
+/* HERO */
+.hero{margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3.4rem);padding-bottom:3rem;
+  background:radial-gradient(900px 420px at 88% -10%,var(--accent-soft),transparent 60%),linear-gradient(180deg,var(--surface),var(--bg));border-bottom:1px solid var(--border)}
+.eyebrow{font-family:var(--font-mono);font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-2);font-weight:600}
+.hero h1{font-size:clamp(2.1rem,6vw,3.4rem);font-weight:700;margin:.5rem 0 .2rem;letter-spacing:-.02em}
+.hero .lede{color:var(--muted);font-size:clamp(1rem,2.4vw,1.18rem);max-width:62ch;margin-top:.8rem}
+.hero-meta{display:flex;flex-wrap:wrap;gap:.5rem .7rem;margin-top:1.4rem;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:.45rem;font-family:var(--font-mono);font-size:.78rem;font-weight:500;padding:.34rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--surface)}
+.pill .dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--accent)}
+.progress{margin-top:1.6rem;max-width:520px}
+.progress .bar{height:12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden}
+.progress .fill{height:100%;width:55%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px}
+.progress .labels{display:flex;justify-content:space-between;margin-top:.45rem;font-size:.8rem;color:var(--muted);font-family:var(--font-mono)}
+
+/* SECTION */
+section{padding-block:3rem}
+section.alt{background:var(--surface);border-block:1px solid var(--border)}
+.sec-head{display:flex;align-items:baseline;gap:.8rem;margin-bottom:1rem;flex-wrap:wrap}
+.sec-num{font-family:var(--font-mono);color:var(--accent-2);font-weight:600;font-size:.95rem}
+.sec-head h2{font-size:clamp(1.5rem,3.6vw,2rem);font-weight:600;letter-spacing:-.01em}
+.sec-sub{color:var(--muted);max-width:70ch;margin-bottom:1.8rem}
+.lead-p{max-width:70ch;margin-bottom:1rem}
+.lead-p + .lead-p{margin-top:1rem}
+
+/* CARDS / grids */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;box-shadow:var(--shadow)}
+section.alt .card{background:var(--bg)}
+.grid{display:grid;gap:1rem}
+.cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.cols-3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.cols-4{grid-template-columns:repeat(auto-fit,minmax(178px,1fr))}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--font-mono);font-size:.72rem;font-weight:600;padding:.2rem .55rem;border-radius:7px;border:1px solid var(--border);white-space:nowrap}
+.chip.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.chip.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.chip.crit{color:var(--crit);background:var(--crit-soft);border-color:transparent}
+.chip.mitre{color:var(--accent-2);background:var(--accent-soft);border-color:transparent}
+
+/* definition cards (briques) */
+.def{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.2rem;box-shadow:var(--shadow)}
+section.alt .def{background:var(--bg)}
+.def h4{font-size:1.05rem;font-weight:600;margin-bottom:.1rem;display:flex;align-items:center;gap:.5rem}
+.def .tiny{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.def p{font-size:.9rem;color:var(--muted);margin-top:.35rem}
+
+/* VM tiles */
+.vm{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;display:flex;flex-direction:column;gap:.5rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.vm::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent)}
+.vm.todo::before{background:var(--muted);opacity:.5}
+.vm .role{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.vm .name{font-family:var(--font-display);font-weight:600;font-size:1.05rem}
+.vm .ip{font-family:var(--font-mono);font-size:.82rem;color:var(--accent-2);font-weight:500}
+.vm .desc{font-size:.86rem;color:var(--muted)}
+
+/* flow */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.5rem;margin-top:1.2rem}
+.flow .node{flex:1 1 150px;min-width:140px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.75rem .85rem;display:flex;flex-direction:column;gap:.2rem;box-shadow:var(--shadow)}
+section.alt .flow .node{background:var(--bg)}
+.flow .node .t{font-weight:600;font-family:var(--font-display);font-size:.95rem}
+.flow .node .s{font-size:.76rem;color:var(--muted);font-family:var(--font-mono)}
+.flow .arrow{align-self:center;color:var(--accent-2);font-weight:700;font-size:1.1rem}
+.flow .node.todo{border-style:dashed;opacity:.8}
+
+/* step blocks (construction) */
+.step{display:grid;grid-template-columns:auto 1fr;gap:1.1rem;margin-bottom:1.4rem}
+.step .marker{font-family:var(--font-mono);font-weight:700;font-size:.95rem;color:var(--accent-2);background:var(--accent-soft);border-radius:10px;width:2.6rem;height:2.6rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step .body{min-width:0}
+.step h3{font-size:1.18rem;font-weight:600;margin-bottom:.3rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.kv{margin:.6rem 0}
+.kv .k{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-2);font-weight:600;margin-bottom:.15rem}
+.kv .v{font-size:.95rem}
+
+/* code */
+pre{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;overflow-x:auto;font-size:.82rem;line-height:1.55;margin:.6rem 0}
+pre code{color:var(--fg);white-space:pre}
+.cmt{color:var(--muted)}
+p code,li code,td code,.v code,.row code{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:.08em .4em;font-size:.86em}
+
+/* figure (vraie capture) */
+figure.shot{margin:1.1rem 0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+figure.shot img{display:block;width:100%;height:auto}
+figure.shot figcaption{padding:.65rem .95rem;font-size:.82rem;color:var(--muted);border-top:1px solid var(--border);background:var(--surface-2)}
+figure.shot figcaption b{color:var(--fg);font-family:var(--font-mono);font-weight:600;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;margin-right:.4rem}
+
+/* capture à prendre */
+.todo-shot{border:2px dashed var(--warn);border-radius:var(--radius);padding:1rem 1.1rem;background:var(--warn-soft);display:flex;gap:.9rem;align-items:flex-start;margin:1.1rem 0}
+.todo-shot .tag{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--warn);font-weight:700;border:1px solid var(--warn);border-radius:6px;padding:.2rem .45rem;white-space:nowrap;flex-shrink:0}
+.todo-shot .ctxt{min-width:0}
+.todo-shot .ctxt .cap-t{font-weight:600;font-size:.92rem;color:var(--fg)}
+.todo-shot .ctxt .cap-d{font-size:.84rem;color:var(--muted);margin-top:.15rem}
+
+/* test scenario */
+.test{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow);margin-bottom:1.6rem}
+section.alt .test{background:var(--bg)}
+.test > .th{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.test > .th .no{font-family:var(--font-mono);font-weight:700;color:#fff;background:var(--accent);border-radius:8px;width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.test > .th h3{font-size:1.2rem;font-weight:600}
+.test .badges{display:flex;gap:.4rem;flex-wrap:wrap;margin:.7rem 0 0}
+.row{display:grid;grid-template-columns:148px 1fr;gap:.9rem;padding:.8rem 0;border-top:1px solid var(--border);margin-top:.8rem}
+.row:first-of-type{margin-top:1rem}
+.row .lab{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-2);font-weight:600;padding-top:.15rem}
+.row .val{min-width:0;font-size:.95rem}
+.row .val ul{margin:.2rem 0 0;padding-left:1.1rem}
+.row .val li{margin:.2rem 0}
+
+/* table */
+.table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.88rem;background:var(--surface)}
+section.alt table{background:var(--bg)}
+th,td{text-align:left;padding:.7rem .8rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:none}
+td .rid{font-family:var(--font-mono);font-weight:600;color:var(--accent-2)}
+td.lvl{font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* kill chain */
+.killchain{display:flex;flex-direction:column;gap:0}
+.kc-stage{display:grid;grid-template-columns:auto 1fr;gap:1rem;position:relative;padding-bottom:1.4rem}
+.kc-stage:not(:last-child)::before{content:"";position:absolute;left:1.05rem;top:2.3rem;bottom:0;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.kc-dot{width:2.2rem;height:2.2rem;border-radius:50%;background:var(--surface);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;font-size:.85rem;color:var(--accent-2);z-index:1;flex-shrink:0}
+.kc-dot.crit{border-color:var(--crit);color:var(--crit)}
+.kc-body{min-width:0;padding-top:.2rem}
+.kc-body .ttl{font-family:var(--font-display);font-weight:600;margin-bottom:.1rem}
+
+/* lessons */
+.lesson{border-left:3px solid var(--accent);padding:.1rem 0 .1rem 1rem;margin-bottom:1.1rem}
+.lesson h4{font-size:1.02rem;font-weight:600;margin-bottom:.25rem}
+.lesson p{font-size:.92rem;color:var(--muted)}
+.lesson .ins{color:var(--fg)}
+
+/* toc */
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:.6rem}
+.toc a{display:flex;gap:.6rem;align-items:center;padding:.65rem .8rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--fg);font-size:.9rem;font-weight:500;transition:border-color .15s}
+.toc a:hover{border-color:var(--accent);text-decoration:none}
+.toc a .n{font-family:var(--font-mono);color:var(--accent-2);font-size:.8rem;font-weight:600}
+
+/* lists */
+ul.clean{list-style:none;padding:0;margin:.4rem 0;display:flex;flex-direction:column;gap:.5rem}
+ul.clean li{display:flex;gap:.6rem;font-size:.93rem}
+ul.clean li::before{content:"▸";color:var(--accent-2);font-weight:700;flex-shrink:0}
+
+/* callout */
+.note{background:var(--accent-soft);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:.9rem 1.1rem;margin:1rem 0;font-size:.92rem}
+.note b{color:var(--fg)}
+
+footer{padding-block:2.4rem;border-top:1px solid var(--border);color:var(--muted);font-size:.85rem}
+
+@media (max-width:560px){
+  .step{grid-template-columns:1fr;gap:.5rem}
+  .row{grid-template-columns:1fr;gap:.2rem}
+  .flow .arrow{transform:rotate(90deg)}
+}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Journal de bord · Blue Team Home Lab</div>
+    <h1>Lab SOC &amp; SOAR</h1>
+    <p class="lede">Mon projet de centre opérationnel de sécurité, raconté de bout en bout&nbsp;: pourquoi je l'ai construit, comment chaque brique fonctionne, et comment j'ai détecté de vraies attaques avec Wazuh et Sysmon avant d'automatiser la réponse.</p>
+    <div class="hero-meta">
+      <span class="pill"><span class="dot"></span>Arwa&nbsp;LAOUINI</span>
+      <span class="pill">Analyste SOC junior</span>
+      <span class="pill">Mis à jour le 03/12/2026</span>
+    </div>
+    <div class="progress">
+      <div class="bar"><div class="fill"></div></div>
+      <div class="labels"><span>Avancement global</span><span>~55&nbsp;%</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="wrap" style="padding-block:2rem">
+  <div class="toc">
+    <a href="#intro"><span class="n">01</span> Pourquoi ce projet</a>
+    <a href="#briques"><span class="n">02</span> Les briques, depuis zéro</a>
+    <a href="#archi"><span class="n">03</span> L'architecture</a>
+    <a href="#construction"><span class="n">04</span> Construction du lab</a>
+    <a href="#tests"><span class="n">05</span> Les tests d'attaque</a>
+    <a href="#killchain"><span class="n">06</span> La kill chain</a>
+    <a href="#regles"><span class="n">07</span> Les 10 règles</a>
+    <a href="#lecons"><span class="n">08</span> Mes leçons techniques</a>
+    <a href="#soar"><span class="n">09</span> La chaîne SOAR</a>
+    <a href="#acompleter"><span class="n">10</span> Captures à compléter</a>
+    <a href="#suite"><span class="n">11</span> Ce qu'il me reste</a>
+  </div>
+</nav>
+
+<!-- 01 POURQUOI -->
+<section id="intro" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Pourquoi j'ai construit ce projet</h2></div>
+    <p class="lead-p">Je veux devenir analyste SOC (Security Operations Center). Le meilleur moyen d'apprendre ce métier, c'est de recréer chez moi la chaîne de travail d'un vrai SOC&nbsp;: une machine se fait attaquer, un outil observe tout ce qui se passe, un moteur lève une <strong>alerte</strong> quand quelque chose de suspect arrive, et un analyste (moi) enquête. Ensuite, on automatise les gestes répétitifs.</p>
+    <p class="lead-p">J'ai donc monté un petit réseau de machines virtuelles isolées. Sur ce réseau, j'attaque moi-même une machine Windows depuis une machine Kali, exactement comme le ferait un pirate, et je vérifie que mon système de détection <em>voit</em> l'attaque et la <em>qualifie</em> correctement. Chaque règle de détection que j'écris est reliée à une technique du référentiel <strong>MITRE ATT&amp;CK</strong>, le langage commun des défenseurs.</p>
+    <p class="lead-p">Ce rapport est mon journal de bord&nbsp;: il explique chaque outil, chaque étape et chaque test comme si je le découvrais pour la première fois, pour que je puisse y revenir, le comprendre à fond et m'en servir pour progresser.</p>
+    <div class="note">La chaîne complète se résume en trois verbes&nbsp;: <b>détecter</b> (Wazuh + Sysmon), <b>enrichir</b> (VirusTotal, AbuseIPDB), <b>répondre</b> (Shuffle + TheHive). ✅ <b>Les trois parties sont désormais terminées</b> — le pipeline va de l'alerte Wazuh jusqu'à la création automatique d'un cas d'incident et la notification de l'analyste (voir section&nbsp;09).</div>
+  </div>
+</section>
+
+<!-- 02 BRIQUES -->
+<section id="briques">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2>Les briques du lab, expliquées depuis zéro</h2></div>
+    <p class="sec-sub">Avant de raconter les étapes, voici le vocabulaire. Chaque outil que j'ai utilisé, ce qu'il est et son rôle dans ma chaîne.</p>
+    <div class="grid cols-2">
+      <div class="def"><span class="tiny">Le socle</span><h4>Machine virtuelle (VM)</h4><p>Un ordinateur complet simulé à l'intérieur de mon PC (via VMware). Ça me permet d'avoir 4 « machines » séparées sur un réseau privé, sans danger pour mon vrai système.</p></div>
+      <div class="def"><span class="tiny">Le cerveau · SIEM</span><h4>Wazuh</h4><p>Un <strong>SIEM</strong> open source = l'outil qui centralise tous les journaux (logs) des machines surveillées, applique des <strong>règles</strong> dessus et lève des alertes. C'est le cœur de mon SOC. Il a aussi un <strong>dashboard</strong> web où je lis les alertes.</p></div>
+      <div class="def"><span class="tiny">Les yeux · capteur</span><h4>Sysmon</h4><p>Un capteur Microsoft installé sur Windows. Le journal Windows par défaut est pauvre&nbsp;; Sysmon enregistre finement <strong>chaque création de processus, chaque accès mémoire, chaque modification du registre</strong>. Sans lui, Wazuh serait presque aveugle.</p></div>
+      <div class="def"><span class="tiny">Le messager</span><h4>Agent Wazuh</h4><p>Un petit programme installé sur la machine Windows. Il récolte les logs (Windows + Sysmon) et les envoie au manager Wazuh. Ma machine Windows apparaît côté serveur sous le nom <code>target-windows</code>.</p></div>
+      <div class="def"><span class="tiny">La carte des attaques</span><h4>MITRE ATT&amp;CK</h4><p>Un catalogue mondial des techniques d'attaque, chacune avec un code (ex. <code>T1110</code> = brute force). Relier mes règles à ces codes, c'est parler le langage standard du métier et montrer <strong>ce que je couvre</strong>.</p></div>
+      <div class="def"><span class="tiny">L'attaquant</span><h4>Kali Linux</h4><p>Une distribution Linux pré-chargée d'outils offensifs. C'est depuis Kali que je lance les attaques réseau, pour générer la <strong>vraie</strong> télémétrie qu'un analyste observe en production.</p></div>
+      <div class="def"><span class="tiny">Outil offensif</span><h4>NetExec (nxc)</h4><p>Successeur de CrackMapExec. Il teste l'authentification sur des services Windows (SMB, WinRM…) en masse&nbsp;: parfait pour un <strong>brute force</strong> de mots de passe sur le partage réseau (port 445).</p></div>
+      <div class="def"><span class="tiny">Outils offensifs</span><h4>nmap &amp; Hydra</h4><p><strong>nmap</strong> scanne les ports ouverts d'une machine (reconnaissance réseau). <strong>Hydra</strong> est un autre outil de brute force d'authentification, multi-protocoles. Installés et vérifiés sur Kali.</p></div>
+      <div class="def"><span class="tiny">SOAR · ✓</span><h4>Shuffle</h4><p>Un moteur de <strong>workflows</strong>. Il reçoit les alertes graves de Wazuh via un « webhook », interroge VirusTotal / AbuseIPDB, puis crée un dossier d'incident. C'est le « A » de SOAR (Automation).</p></div>
+      <div class="def"><span class="tiny">SOAR · ✓</span><h4>TheHive</h4><p>La plateforme de <strong>gestion des incidents</strong>&nbsp;: elle ouvre un « cas » par incident, que l'analyste suit et documente. Dans mon lab, les cas sont créés automatiquement par le compte de service <code>shuffle@soc-lab.local</code>.</p></div>
+    </div>
+    <div class="note" style="margin-top:1.4rem"><b>Deux mots qui reviennent partout&nbsp;:</b> le <b>niveau</b> d'une alerte Wazuh (de 0 = ignorée à 15 = critique&nbsp;; à partir de 10, ça déclenchera l'automatisation) et un <b>EID</b> (Event ID), le numéro d'un type d'évènement Windows/Sysmon — par ex. EID&nbsp;1 = création de processus, EID&nbsp;13 = modification du registre, 4625 = échec de connexion.</div>
+  </div>
+</section>
+
+<!-- 03 ARCHITECTURE -->
+<section id="archi" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2>L'architecture de mon lab</h2></div>
+    <p class="sec-sub">Quatre machines virtuelles sur un réseau isolé <code>192.168.10.0/24</code> (VMnet2 dans VMware). Chacune a un rôle précis. La VM SOAR est désormais en place et opérationnelle.</p>
+    <div class="grid cols-4">
+      <div class="vm"><span class="role">SIEM · Analyse</span><span class="name">Wazuh Manager</span><span class="ip">192.168.10.10</span><span class="desc">Wazuh 4.9.2 all-in-one. Reçoit les logs, applique mes règles, stocke les alertes, sert le dashboard.</span><span class="chip ok">✓ en place</span></div>
+      <div class="vm"><span class="role">Cible · Capteur</span><span class="name">Windows 11</span><span class="ip">192.168.10.20</span><span class="desc">Agent Wazuh <code>target-windows</code> + Sysmon 15.22. La machine que j'attaque et que je surveille.</span><span class="chip ok">✓ en place</span></div>
+      <div class="vm"><span class="role">Attaquant</span><span class="name">Kali Linux</span><span class="ip">192.168.10.50</span><span class="desc">nmap, NetExec, Hydra. Deux cartes réseau&nbsp;: lab (VMnet2) + NAT pour les mises à jour.</span><span class="chip ok">✓ en place</span></div>
+      <div class="vm"><span class="role">SOAR · Réponse</span><span class="name">Ubuntu Server</span><span class="ip">192.168.10.30</span><span class="desc">Docker + TheHive + Shuffle. Orchestration et ouverture des cas d'incident.</span><span class="chip ok">✓ en place</span></div>
+    </div>
+    <h3 style="font-size:1.1rem;margin:2rem 0 .3rem">Le chemin d'un évènement</h3>
+    <p style="font-size:.9rem;color:var(--muted)">Du geste de l'attaquant jusqu'à l'alerte qualifiée, puis la réponse automatisée (SOAR).</p>
+    <div class="flow">
+      <div class="node"><span class="t">Kali attaque</span><span class="s">.50 → .20</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Sysmon</span><span class="s">EID 1/10/13</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Agent Wazuh</span><span class="s">Windows .20</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Manager</span><span class="s">règles · .10</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Alerte ≥ 10</span><span class="s">dashboard</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Shuffle → TheHive</span><span class="s">cas auto + Discord</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 CONSTRUCTION -->
+<section id="construction">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2>La construction du lab, étape par étape</h2></div>
+    <p class="sec-sub">Avant de pouvoir attaquer, j'ai dû poser les fondations. Voici ce que j'ai installé, pourquoi, et comment je l'ai vérifié.</p>
+
+    <div class="step">
+      <div class="marker">0</div>
+      <div class="body">
+        <h3>Le manager Wazuh — le cerveau <span class="chip ok">✓</span></h3>
+        <div class="kv"><div class="k">Le but</div><div class="v">Avoir la machine qui reçoit tous les logs, applique mes règles et affiche les alertes.</div></div>
+        <div class="kv"><div class="k">Ce que j'ai fait</div><div class="v">Installé Wazuh 4.9.2 en version « all-in-one » (manager + indexer + dashboard réunis) sur <code>192.168.10.10</code>. Je consulte le dashboard dans Edge. Mes règles personnalisées vivent dans un seul fichier&nbsp;: <code>/var/ossec/etc/rules/local_rules.xml</code>.</div></div>
+        <div class="kv"><div class="k">À comprendre</div><div class="v">Wazuh ne garde en alerte que les évènements de niveau ≥ 3. Mes règles portent des numéros à partir de <code>100000</code> pour ne jamais entrer en conflit avec les ~100&nbsp;000 règles livrées d'origine.</div></div>
+        <div class="kv"><div class="k">Les commandes clés</div></div>
+<pre><code><span class="cmt"># vérifier la syntaxe des règles SANS redémarrer le service</span>
+sudo /var/ossec/bin/wazuh-analysisd -t
+<span class="cmt"># appliquer les règles</span>
+sudo systemctl restart wazuh-manager
+<span class="cmt"># lire les alertes en direct</span>
+sudo tail -f /var/ossec/logs/alerts/alerts.json</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="marker">1</div>
+      <div class="body">
+        <h3>L'agent Windows + Sysmon — les yeux <span class="chip ok">✓</span></h3>
+        <div class="kv"><div class="k">Le but</div><div class="v">Transformer le PC Windows en capteur riche&nbsp;: voir les processus lancés, les accès à la mémoire, les écritures dans le registre.</div></div>
+        <div class="kv"><div class="k">Ce que j'ai fait</div><div class="v">Installé Sysmon 15.22 avec la config de référence SwiftOnSecurity (<code>C:\Tools\Sysmon\sysmonconfig-export.xml</code>) et l'agent Wazuh, qui apparaît côté serveur sous <code>target-windows</code>. J'ai aussi activé l'audit avancé de Windows (connexions réussies 4624, échecs 4625, tâches planifiées 4698).</div></div>
+        <div class="kv"><div class="k">Les évènements que je collecte</div><div class="v">EID&nbsp;1 (création de processus, avec la ligne de commande complète), EID&nbsp;10 (un processus en ouvre un autre), EID&nbsp;11 (création de fichier), EID&nbsp;13 (registre).</div></div>
+        <div class="kv"><div class="k">Recharger la config Sysmon</div></div>
+<pre><code>Sysmon64 -c C:\Tools\Sysmon\sysmonconfig-export.xml</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="marker">2</div>
+      <div class="body">
+        <h3>La première règle — valider la mécanique <span class="chip ok">✓</span></h3>
+        <div class="kv"><div class="k">Le but</div><div class="v">Avant d'écrire dix règles, en écrire une seule et vérifier que toute la chaîne fonctionne.</div></div>
+        <div class="kv"><div class="k">Ce que j'ai fait</div><div class="v">Écrit une première règle de corrélation « brute force » dans <code>local_rules.xml</code>, validée avec <code>wazuh-analysisd -t</code>, puis chargée. J'ai compris les briques d'une règle composite&nbsp;: <code>frequency</code> (combien d'évènements), <code>timeframe</code> (dans quelle fenêtre de temps), <code>if_matched_sid</code> (quelle règle parente surveiller), <code>same_field</code> (sur quelle valeur regrouper).</div></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="marker">3</div>
+      <div class="body">
+        <h3>La machine attaquante Kali <span class="chip ok">✓</span></h3>
+        <div class="kv"><div class="k">Le but</div><div class="v">Lancer des attaques <em>réseau</em> réalistes depuis une machine séparée — comme un vrai attaquant, pas depuis la cible elle-même.</div></div>
+        <div class="kv"><div class="k">Ce que j'ai fait</div><div class="v">Monté Kali sur <code>192.168.10.50</code> avec deux cartes réseau&nbsp;: <code>eth0</code> sur le réseau du lab (VMnet2) pour attaquer, <code>eth1</code> en NAT pour les mises à jour. Outils vérifiés&nbsp;: nmap, NetExec (nxc 1.5.1), Hydra v9.7.</div></div>
+        <div class="kv"><div class="k">Pourquoi depuis Kali et pas depuis Windows</div><div class="v">Une attaque vue « de l'extérieur » produit la vraie télémétrie&nbsp;: des tentatives 4625 avec une <strong>IP source</strong>, du trafic sur le port 445. C'est exactement ce qu'un analyste voit en production — pas une commande tapée en local.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 TESTS -->
+<section id="tests" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Les tests d'attaque — le cœur du projet</h2></div>
+    <p class="sec-sub">Pour chaque test&nbsp;: la technique d'attaque (depuis zéro), l'outil utilisé et son rôle, ce que j'ai fait, <strong>comment je l'ai vérifié dans le SIEM</strong>, la capture, et ce que ça prouve.</p>
+
+    <p class="lead-p" style="margin-bottom:1rem">Point de départ&nbsp;: avant toute attaque, mon dashboard filtré sur mes règles (<code>rule.groups:local</code>) est vide. C'est ma ligne de base — tout ce qui apparaîtra ensuite sera le fruit de mes attaques.</p>
+    <figure class="shot">
+      <img src="captures/01-baseline.png" alt="Dashboard Wazuh affichant No results match your search criteria">
+      <figcaption><b>Capture 01</b>Dashboard Wazuh, filtre <code>rule.groups:local</code> — « No results ». Aucune alerte custom avant les tests.</figcaption>
+    </figure>
+
+    <!-- TEST 1 -->
+    <div class="test">
+      <div class="th"><span class="no">1</span><h3>Brute force SMB</h3></div>
+      <div class="badges"><span class="chip mitre">T1110 · Brute Force</span><span class="chip">SMB / port 445</span></div>
+      <div class="row"><div class="lab">La technique</div><div class="val">Le <strong>brute force</strong>, c'est essayer un mot de passe après l'autre jusqu'à trouver le bon. Ici, contre le service de partage de fichiers Windows (SMB), pour entrer dans le compte d'un utilisateur.</div></div>
+      <div class="row"><div class="lab">L'outil</div><div class="val"><strong>NetExec (nxc)</strong> — un outil de pentest qui envoie des tentatives de connexion SMB en rafale. Son rôle&nbsp;: tester une liste de mots de passe sur un compte depuis Kali.</div></div>
+      <div class="row"><div class="lab">Ce qu'on a fait</div><div class="val">Depuis Kali, créé une petite liste de mots de passe, puis lancé nxc contre la cible&nbsp;:
+<pre><code>printf 'Password1\nWelcome1\nAutumn2025!\nSummer2026!\n' &gt; ~/pw.txt
+nxc smb 192.168.10.20 -u labvictim -p ~/pw.txt</code></pre>
+      nxc a fini par trouver le bon mot de passe&nbsp;: <code>labvictim : Summer2026!</code>.</div></div>
+      <div class="row"><div class="lab">Vérif dans le SIEM</div><div class="val"><strong>1) Les évènements bruts.</strong> Côté Windows, chaque mauvais mot de passe génère un <strong>60122</strong> (« Logon Failure – bad password ») et, quand le bon passe, un <strong>92652</strong> (« Successful Remote Logon » pour <code>labvictim</code>). On voit la rafale d'échecs suivie du succès&nbsp;:</div></div>
+      <figure class="shot"><img src="captures/05-bruteforce-events.png" alt="Dashboard montrant les échecs 60122 et le logon réussi 92652"><figcaption><b>Capture 05</b>Les échecs <code>60122</code> en rafale, puis la connexion réussie <code>92652</code> (labvictim) — la preuve brute du brute force.</figcaption></figure>
+      <div class="row"><div class="lab">Vérif (suite)</div><div class="val"><strong>2) Mes règles.</strong> Ma règle <strong>100010</strong> compte 3 échecs ou plus en 120&nbsp;s depuis la même IP → alerte niveau 10. Puis, quand une connexion réussie suit juste après, ma règle <strong>100011</strong> dit « compromission » → niveau 14. C'est la <a href="#killchain">kill chain</a>, visible plus bas.</div></div>
+      <div class="todo-shot"><span class="tag">À photographier</span><div class="ctxt"><div class="cap-t">Capture A — le terminal Kali</div><div class="cap-d">La sortie de <code>nxc</code> montrant le mot de passe <code>Summer2026!</code> trouvé (ligne verte <code>[+]</code>). Côté attaquant, complément des captures dashboard.</div></div></div>
+      <div class="row"><div class="lab">Ce que ça prouve</div><div class="val">Je sais détecter un brute force <em>et</em> faire la différence entre une tentative et une vraie compromission. C'est le scénario le plus abouti du lab.</div></div>
+    </div>
+
+    <!-- TEST 2 -->
+    <div class="test">
+      <div class="th"><span class="no">2</span><h3>Exécution PowerShell malveillant</h3></div>
+      <div class="badges"><span class="chip mitre">T1059.001 · PowerShell</span><span class="chip mitre">T1105 · Download</span></div>
+      <div class="row"><div class="lab">La technique</div><div class="val">PowerShell est l'outil d'administration de Windows — donc l'arme préférée des attaquants, car il est déjà là. Ils <strong>encodent</strong> leurs commandes en base64 (<code>-enc</code>) pour cacher ce qu'elles font, et s'en servent pour <strong>télécharger</strong> une charge depuis Internet (un « downloader »).</div></div>
+      <div class="row"><div class="lab">L'outil</div><div class="val"><strong>PowerShell</strong> lui-même (natif Windows), observé par <strong>Sysmon EID&nbsp;1</strong> qui capture la ligne de commande complète — y compris la partie encodée.</div></div>
+      <div class="row"><div class="lab">Ce qu'on a fait</div><div class="val">Sur Windows (PowerShell administrateur), lancé une commande encodée puis une commande de téléchargement type <code>IEX (New-Object Net.WebClient).DownloadString(...)</code>.</div></div>
+      <div class="row"><div class="lab">Vérif dans le SIEM</div><div class="val">Ma règle <strong>100020</strong> repère les motifs d'encodage (<code>-enc</code>, <code>FromBase64String</code>, fenêtre cachée) → niveau 12. Ma règle <strong>100021</strong> repère les motifs de téléchargement (<code>DownloadString</code>, <code>Invoke-WebRequest</code>, <code>IEX</code>) → niveau 12. On voit d'ailleurs aussi une règle Wazuh native se déclencher (<code>91816</code>, « Powershell script querying system environment »).</div></div>
+      <div class="todo-shot"><span class="tag">À photographier</span><div class="ctxt"><div class="cap-t">Capture B — règles 100020 &amp; 100021</div><div class="cap-d">Le dashboard filtré sur <code>rule.id:100020 or rule.id:100021</code> montrant les deux alertes PowerShell niveau 12. (Je n'ai pas encore cette vue en capture.)</div></div></div>
+      <div class="row"><div class="lab">Ce que ça prouve</div><div class="val">Je détecte l'obfuscation et le téléchargement, deux signaux forts d'un PowerShell offensif, là où le journal Windows de base ne montrerait qu'un lancement anodin.</div></div>
+    </div>
+
+    <!-- TEST 3 -->
+    <div class="test">
+      <div class="th"><span class="no">3</span><h3>Vol d'identifiants — accès à LSASS</h3></div>
+      <div class="badges"><span class="chip mitre">T1003.001 · LSASS Memory</span></div>
+      <div class="row"><div class="lab">La technique</div><div class="val">Le processus <code>lsass.exe</code> garde en mémoire les identifiants des utilisateurs connectés. Des outils comme <strong>mimikatz</strong> lisent cette mémoire pour voler mots de passe et empreintes. C'est l'une des techniques les plus dangereuses.</div></div>
+      <div class="row"><div class="lab">L'outil</div><div class="val">Un <strong>test sûr</strong>, pas de vrai mimikatz&nbsp;: un petit script qui tente d'ouvrir <code>lsass</code> en lecture mémoire (masque <code>0x1410</code>) après avoir activé le privilège <code>SeDebug</code>. Son rôle&nbsp;: reproduire le geste sans voler quoi que ce soit.</div></div>
+      <div class="row"><div class="lab">Ce qu'on a fait</div><div class="val">Lancé le script sur Windows. Résultat&nbsp;: <code>DENIED : 5</code> (Accès refusé). La <strong>protection LSA</strong> de Windows 11 (RunAsPPL / Credential Guard) bloque la lecture de lsass <em>au niveau du système</em>, même pour un administrateur.</div></div>
+      <div class="row"><div class="lab">Vérif dans le SIEM</div><div class="val">Comme l'OS a bloqué l'accès, aucun vrai évènement de dump n'est produit — c'est une <strong>bonne nouvelle défensive</strong>. J'ai donc prouvé ma règle <strong>100030</strong> par la logique, avec <code>wazuh-logtest</code>&nbsp;: en lui injectant un évènement d'accès à lsass avec un masque de lecture, une règle jumelle (100095) se déclenche en <strong>niveau 14 · T1003.001</strong>. La logique de détection est donc correcte.</div></div>
+      <div class="todo-shot"><span class="tag">À photographier</span><div class="ctxt"><div class="cap-t">Capture C — LSASS bloqué + logtest</div><div class="cap-d">Le terminal Windows avec <code>DENIED : 5</code>, et la sortie de <code>wazuh-logtest</code> affichant la règle niveau 14 T1003.001. (Preuve de la défense + de la règle.)</div></div></div>
+      <div class="row"><div class="lab">Ce que ça prouve</div><div class="val">Deux choses&nbsp;: ma défense Windows est bien durcie (la protection LSA marche), et ma règle de détection est juste. Un excellent sujet d'entretien.</div></div>
+    </div>
+
+    <!-- TEST 4 -->
+    <div class="test">
+      <div class="th"><span class="no">4</span><h3>Persistance — tâche planifiée &amp; clé Run</h3></div>
+      <div class="badges"><span class="chip mitre">T1053.005 · Scheduled Task</span><span class="chip mitre">T1547.001 · Run Key</span></div>
+      <div class="row"><div class="lab">La technique</div><div class="val">La <strong>persistance</strong>, c'est garder un accès même après un redémarrage. Deux grands classiques&nbsp;: une <strong>tâche planifiée</strong> qui relance le malware, et une <strong>clé de registre « Run »</strong> qui exécute un programme à chaque ouverture de session.</div></div>
+      <div class="row"><div class="lab">L'outil</div><div class="val"><code>schtasks</code> (natif) pour la tâche&nbsp;; <code>reg</code> / PowerShell pour écrire sous <code>...\CurrentVersion\Run</code>. Observés par l'audit Windows <strong>4698</strong> (tâche) et par <strong>Sysmon EID&nbsp;13</strong> (registre).</div></div>
+      <div class="row"><div class="lab">Ce qu'on a fait</div><div class="val">Sur Windows (admin)&nbsp;: créé une tâche planifiée de test, puis ajouté une valeur sous la clé Run.</div></div>
+      <div class="row"><div class="lab">Vérif dans le SIEM</div><div class="val">Ma règle <strong>100040</strong> détecte la création de tâche (4698) → niveau 10. Ma règle <strong>100050</strong> détecte l'écriture dans la clé Run → niveau 12. On la voit bien dans la capture d'ensemble de mes règles ci-dessous (ligne « Cle Run (registre) modifiee – persistance »).</div></div>
+      <figure class="shot"><img src="captures/06-killchain-rules.png" alt="Dashboard des règles custom : 100011, 100010, 100071, 100050, 100060"><figcaption><b>Capture 06</b>Vue d'ensemble de mes règles custom&nbsp;: la persistance <code>100050</code> (niveau 12), le téléchargement <code>100060</code>, la reconnaissance <code>100071</code>, et la kill chain <code>100010</code> → <code>100011</code>.</figcaption></figure>
+      <div class="todo-shot"><span class="tag">À photographier</span><div class="ctxt"><div class="cap-t">Capture D — règle 100040 (tâche planifiée)</div><div class="cap-d">Le dashboard filtré sur <code>rule.id:100040</code> montrant « Tâche planifiée créée » niveau 10. (Complément&nbsp;: la clé Run 100050 est déjà visible ci-dessus.)</div></div></div>
+      <div class="row"><div class="lab">Ce que ça prouve</div><div class="val">Je couvre les deux mécanismes de persistance les plus courants. C'est aussi ici que j'ai appris le piège des <a href="#lecons">backslashes doublés</a> dans les chemins de registre.</div></div>
+    </div>
+
+    <!-- TEST 5 -->
+    <div class="test">
+      <div class="th"><span class="no">5</span><h3>Évasion, téléchargement &amp; reconnaissance</h3></div>
+      <div class="badges"><span class="chip mitre">T1105 · LOLBin</span><span class="chip mitre">T1562.001 · Impair Defenses</span><span class="chip mitre">T1087/T1082/T1016 · Discovery</span></div>
+      <div class="row"><div class="lab">Les techniques</div><div class="val"><strong>LOLBin</strong> (Living Off the Land Binary) = détourner un outil Windows légitime (<code>certutil</code>, <code>bitsadmin</code>) pour télécharger une charge sans éveiller les soupçons. <strong>Altération des défenses</strong> = désactiver Defender. <strong>Reconnaissance</strong> = enchaîner <code>whoami</code>, <code>systeminfo</code>, <code>ipconfig</code>, <code>net user</code>… pour cartographier la machine.</div></div>
+      <div class="row"><div class="lab">Les outils</div><div class="val"><code>certutil</code> / <code>bitsadmin</code> (téléchargement), <code>Set-MpPreference</code> (désactiver Defender), et les commandes de recon natives. Tout est vu par <strong>Sysmon EID&nbsp;1</strong>.</div></div>
+      <div class="row"><div class="lab">Ce qu'on a fait</div><div class="val"><ul><li><strong>Téléchargement</strong>&nbsp;: <code>certutil</code> a été <em>bloqué au lancement</em> par une règle ASR de Defender (« Access denied », même en admin) → j'ai validé via <code>bitsadmin</code>.</li><li><strong>Altération Defender</strong>&nbsp;: <code>Set-MpPreference -DisableRealTimeMonitoring</code> et exclusions.</li><li><strong>Reconnaissance</strong>&nbsp;: une rafale de commandes <code>whoami</code>, <code>ipconfig</code>, <code>net user</code>…</li></ul></div></div>
+      <div class="row"><div class="lab">Vérif dans le SIEM</div><div class="val">Ma règle <strong>100060</strong> (« Téléchargement via LOLBin certutil/bitsadmin ») s'est déclenchée en niveau 12&nbsp;:</div></div>
+      <figure class="shot"><img src="captures/04-download-lolbin.png" alt="Dashboard montrant la règle 100060 téléchargement LOLBin"><figcaption><b>Capture 04</b>Règle <code>100060</code> — « Telechargement via LOLBin » niveau 12, déclenchée par bitsadmin.</figcaption></figure>
+      <div class="row"><div class="lab">Vérif (suite)</div><div class="val">Pour la <strong>reconnaissance</strong>&nbsp;: chaque commande déclenche ma règle de base <strong>100071</strong> (niveau 3), et quand 5 arrivent en 60&nbsp;s, ma règle <strong>100070</strong> lève une alerte « Rafale de reconnaissance » niveau 12. On le voit ici, avec aussi la détection EICAR de Defender (<strong>100090</strong>)&nbsp;:</div></div>
+      <figure class="shot"><img src="captures/03-powershell-recon.png" alt="Dashboard montrant 100070, 100071 et 100090"><figcaption><b>Capture 03</b>Reconnaissance&nbsp;: <code>100071</code> (commandes, niveau 3) et <code>100070</code> (rafale, niveau 12). En vert aussi&nbsp;: <code>100090</code>, Defender qui bloque le fichier de test EICAR.</figcaption></figure>
+      <div class="todo-shot"><span class="tag">À photographier</span><div class="ctxt"><div class="cap-t">Capture E — règle 100080 (altération Defender)</div><div class="cap-d">Le dashboard filtré sur <code>rule.id:100080</code> montrant « Altération de Defender » niveau 13. (Je n'ai pas encore cette vue.)</div></div></div>
+      <div class="row"><div class="lab">Ce que ça prouve</div><div class="val">Je détecte les LOLBins, la désactivation de l'antivirus et la reconnaissance. Et j'ai observé une <strong>défense qui fonctionne</strong>&nbsp;: l'ASR de Defender a bloqué certutil avant même ma règle.</div></div>
+    </div>
+
+    <div class="note"><b>Vue d'ensemble MITRE.</b> En filtrant le dashboard sur <code>rule.mitre.id: exists</code>, je retrouve tous mes évènements classés par technique ATT&amp;CK — la preuve visuelle que mes détections sont bien cartographiées.</div>
+    <figure class="shot"><img src="captures/02-mitre-overview.png" alt="Dashboard MITRE ATT&CK, 39 évènements mappés"><figcaption><b>Capture 02</b>Vue MITRE ATT&amp;CK&nbsp;: 39 évènements mappés (colonnes <code>rule.mitre.id</code> et <code>rule.mitre.tactic</code>).</figcaption></figure>
+  </div>
+</section>
+
+<!-- 06 KILLCHAIN -->
+<section id="killchain">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06</span><h2>La kill chain corrélée</h2></div>
+    <p class="sec-sub">Le résultat dont je suis le plus fière&nbsp;: deux règles qui s'enchaînent pour transformer du bruit en une vraie histoire d'intrusion. C'est exactement le travail d'un SOC — remonter d'évènements isolés à un incident.</p>
+    <div class="card">
+      <div class="killchain">
+        <div class="kc-stage"><div class="kc-dot">1</div><div class="kc-body"><div class="ttl">Tentatives répétées</div><p style="font-size:.9rem;color:var(--muted)">nxc teste plusieurs mots de passe. Windows journalise des échecs <code>60122</code> en rafale, tous depuis <code>192.168.10.50</code>.</p></div></div>
+        <div class="kc-stage"><div class="kc-dot">2</div><div class="kc-body"><div class="ttl">Règle 100010 — brute force <span class="chip ok" style="margin-left:.3rem">niveau 10</span></div><p style="font-size:.9rem;color:var(--muted)">3 échecs ou plus en 120&nbsp;s regroupés sur la même IP → première alerte. <span class="chip mitre">T1110</span></p></div></div>
+        <div class="kc-stage"><div class="kc-dot crit">3</div><div class="kc-body"><div class="ttl">Règle 100011 — compromission <span class="chip crit" style="margin-left:.3rem">niveau 14</span></div><p style="font-size:.9rem;color:var(--muted)">Une connexion <strong>réussie</strong> survient juste après le brute force détecté → le compte <code>labvictim</code> est tombé. Alerte critique. <span class="chip mitre">T1110 / T1078</span></p></div></div>
+      </div>
+    </div>
+    <figure class="shot"><img src="captures/07-killchain-level14.png" alt="Dashboard montrant plusieurs alertes 100011 niveau 14"><figcaption><b>Capture 07</b>La kill chain en action&nbsp;: plusieurs « Connexion reussie apres brute force – compromission » <code>100011</code> en <strong>niveau 14</strong>, précédées du <code>100010</code> niveau 10.</figcaption></figure>
+    <div class="note">Détail technique important&nbsp;: le regroupement se fait sur <code>win.eventdata.ipAddress</code> et non sur <code>same_source_ip</code>, car l'évènement Windows 4625 ne remplit pas de champ <code>srcip</code>. C'est ce réglage qui a fait fonctionner toute la chaîne (voir <a href="#lecons">mes leçons</a>).</div>
+  </div>
+</section>
+
+<!-- 07 REGLES -->
+<section id="regles" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Mes 10 règles de détection</h2></div>
+    <p class="sec-sub">Chaque règle est rattachée à une technique MITRE. Le « niveau » est la gravité Wazuh (0 = ignoré, 14 = critique). La dernière colonne dit comment je l'ai prouvée.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>ID</th><th>Ce qu'elle détecte</th><th>MITRE</th><th>Niv.</th><th>Validée par</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rid">100010</span></td><td>Brute force SMB — 3 échecs (4625) en 120&nbsp;s, même IP</td><td><span class="chip mitre">T1110</span></td><td class="lvl">10</td><td>nxc (Kali)</td></tr>
+          <tr><td><span class="rid">100011</span></td><td>Compromission — connexion réussie (4624) après le brute force</td><td><span class="chip mitre">T1110 / T1078</span></td><td class="lvl" style="color:var(--crit)">14</td><td>kill chain</td></tr>
+          <tr><td><span class="rid">100020</span></td><td>PowerShell encodé — <code>-enc</code>, <code>FromBase64String</code></td><td><span class="chip mitre">T1059.001</span></td><td class="lvl">12</td><td>attaque directe</td></tr>
+          <tr><td><span class="rid">100021</span></td><td>PowerShell downloader — <code>IEX</code>, <code>DownloadString</code></td><td><span class="chip mitre">T1059.001 / T1105</span></td><td class="lvl">12</td><td>attaque directe</td></tr>
+          <tr><td><span class="rid">100030</span></td><td>Accès à LSASS — masque de lecture mémoire</td><td><span class="chip mitre">T1003.001</span></td><td class="lvl" style="color:var(--crit)">14</td><td>logique (logtest)</td></tr>
+          <tr><td><span class="rid">100040</span></td><td>Tâche planifiée créée (4698)</td><td><span class="chip mitre">T1053.005</span></td><td class="lvl">10</td><td>attaque directe</td></tr>
+          <tr><td><span class="rid">100050</span></td><td>Persistance par clé Run du registre</td><td><span class="chip mitre">T1547.001</span></td><td class="lvl">12</td><td>attaque directe</td></tr>
+          <tr><td><span class="rid">100060</span></td><td>Téléchargement via certutil / bitsadmin</td><td><span class="chip mitre">T1105</span></td><td class="lvl">12</td><td>bitsadmin</td></tr>
+          <tr><td><span class="rid">100070</span></td><td>Rafale de reconnaissance — 5 outils en 60&nbsp;s</td><td><span class="chip mitre">T1087 / T1082 / T1016</span></td><td class="lvl">12</td><td>attaque directe</td></tr>
+          <tr><td><span class="rid">100080</span></td><td>Altération de Defender — désactivation / exclusions</td><td><span class="chip mitre">T1562.001</span></td><td class="lvl">13</td><td>attaque directe</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:.84rem;color:var(--muted);margin-top:.9rem">Règles de support&nbsp;: <code>100031</code> (tuning, ignore les accès LSASS légitimes de Defender), <code>100071</code> (base reconnaissance qui alimente 100070), <code>100090</code> (détection EICAR par Defender).</p>
+  </div>
+</section>
+
+<!-- 08 LECONS -->
+<section id="lecons">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Mes leçons techniques</h2></div>
+    <p class="sec-sub">Les vrais points de débogage du projet — ceux qui montrent que j'ai compris l'outil en profondeur, et mes meilleurs arguments en entretien.</p>
+    <div class="lesson"><h4>1 · <code>if_group</code> plutôt que <code>decoded_as</code></h4><p>Mes règles ancrées sur <code>decoded_as windows_eventchannel</code> ne se déclenchaient jamais. <span class="ins">En les chaînant sur le groupe <code>sysmon</code> (via les règles de base de Wazuh), tout a fonctionné.</span> Une bonne règle s'appuie sur le travail déjà fait par le décodeur.</p></div>
+    <div class="lesson"><h4>2 · Le contexte administrateur compte</h4><p>certutil, schtasks et Set-MpPreference exigent une PowerShell <strong class="ins">élevée</strong>. Sans élévation&nbsp;: « Access denied » et zéro alerte. Mon premier test « tout à 0 » venait de là, pas des règles.</p></div>
+    <div class="lesson"><h4>3 · La section registre de Sysmon était vide</h4><p>La balise <code>&lt;RegistryEvent onmatch="include"&gt;</code> ne contenait rien → <span class="ins">aucun évènement de registre (EID&nbsp;13) n'était journalisé</span>, donc ma règle de persistance ne voyait rien. J'ai dû peupler la config avant même de parler de la règle.</p></div>
+    <div class="lesson"><h4>4 · Les backslashes doublés</h4><p>Wazuh stocke les chemins de registre avec des backslashes <strong class="ins">doublés</strong>. Mon regex devait utiliser <code>\\+</code> (un ou plus) et non <code>\\</code>&nbsp;: <code>CurrentVersion\\+(RunOnce|Run)</code>. Un seul caractère changeait tout.</p></div>
+    <div class="lesson"><h4>5 · L'ASR de Defender bloque certutil</h4><p>Une règle ASR empêche certutil de s'exécuter (« Access denied » même en admin). <span class="ins">Ce n'est pas un bug, c'est une défense qui marche</span>&nbsp;: j'ai validé 100060 via bitsadmin à la place.</p></div>
+    <div class="lesson"><h4>6 · La protection LSA bloque le dump LSASS</h4><p>RunAsPPL / Credential Guard empêchent la lecture de lsass, même pour un admin avec SeDebug → erreur 5. <span class="ins">Le vol d'identifiants est bloqué au niveau du système</span>. J'ai prouvé 100030 par la logique (logtest).</p></div>
+    <div class="lesson"><h4>7 · <code>same_field</code> plutôt que <code>same_source_ip</code></h4><p>L'évènement 4625 ne remplit pas de champ <code>srcip</code>, donc <code>same_source_ip</code> ne regroupait rien. <span class="ins">La corrélation par IP devait pointer explicitement <code>win.eventdata.ipAddress</code></span> — c'est ce qui a fait tirer la kill chain.</p></div>
+  </div>
+</section>
+
+<!-- 09 SOAR -->
+<section id="soar" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">09</span><h2>La chaîne SOAR en action</h2></div>
+    <p class="sec-sub">Détecter, c'est bien&nbsp;; répondre vite et automatiquement, c'est mieux. J'ai construit une VM SOAR (Shuffle + TheHive, sur Docker) qui transforme chaque alerte de brute force en un cas d'incident enrichi — sans que je lève le petit doigt.</p>
+
+    <h3 style="font-size:1.1rem;margin:1.6rem 0 .3rem">Le pipeline automatisé</h3>
+    <div class="flow">
+      <div class="node"><span class="t">Alerte Wazuh</span><span class="s">brute force</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Webhook Shuffle</span><span class="s">.30:3443</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Filtre</span><span class="s">« brute force » ?</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">AbuseIPDB</span><span class="s">réputation IP</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">VirusTotal</span><span class="s">analyse IP</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">TheHive</span><span class="s">cas créé</span></div>
+      <span class="arrow">→</span>
+      <div class="node"><span class="t">Discord</span><span class="s">notif analyste</span></div>
+    </div>
+
+    <div class="note" style="margin-top:1.4rem"><b>Le détail qui fait la robustesse&nbsp;:</b> le filtre ne porte pas sur un numéro de règle codé en dur, mais sur la <b>description</b> de l'alerte (contient « brute force »). Pourquoi&nbsp;? Parce qu'une même attaque SSH peut déclencher plusieurs règles Wazuh (<code>5760</code>, <code>5763</code>, <code>2502</code>…). Filtrer sur la description capture <b>l'intention</b>, pas un identifiant fragile.</div>
+
+    <h3 style="font-size:1.1rem;margin:2rem 0 .3rem">L'incident, de l'attaque à la notification</h3>
+    <p class="sec-sub">J'ai rejoué une vraie attaque et suivi la chaîne complète. Voici les preuves, dans l'ordre.</p>
+
+    <figure class="shot"><img src="captures/23-hydra-attack.png" alt="Terminal Kali : attaque hydra SSH sur 192.168.10.10"><figcaption><b>1 · L'attaque</b>Depuis Kali, <code>hydra</code> teste 12 mots de passe sur le compte <code>root</code> du manager (<code>ssh://192.168.10.10</code>). « 0 valid password found » — l'attaque échoue, mais génère la télémétrie.</figcaption></figure>
+
+    <figure class="shot"><img src="captures/24-wazuh-bruteforce.png" alt="Dashboard Wazuh : règles 5760, 5763, 2502"><figcaption><b>2 · La détection</b>Wazuh voit les échecs <code>5760</code> (niveau 5) puis les corrèle en <code>5763</code> « brute force » (niveau 10) — le déclencheur du SOAR.</figcaption></figure>
+
+    <figure class="shot"><img src="captures/27-shuffle-condition.png" alt="Shuffle : condition rule.description contient brute force"><figcaption><b>3 · Le filtre</b>Dans Shuffle, la condition <code>$exec.all_fields.rule.description</code> <b>contient</b> « brute force ». Si c'est faux, les nœuds suivants sont ignorés (SKIPPED).</figcaption></figure>
+
+    <figure class="shot"><img src="captures/10-node-abuseipdb.png" alt="Noeud AbuseIPDB, reponse 200"><figcaption><b>4 · Enrichissement — AbuseIPDB</b>Le nœud interroge AbuseIPDB et récupère la réputation de l'IP source (score d'abus, pays, FAI).</figcaption></figure>
+
+    <figure class="shot"><img src="captures/11-node-virustotal.png" alt="Noeud VirusTotal, last_analysis_stats"><figcaption><b>5 · Enrichissement — VirusTotal</b>Deuxième avis&nbsp;: VirusTotal analyse l'IP (nombre de moteurs qui la jugent malveillante).</figcaption></figure>
+
+    <figure class="shot"><img src="captures/29-thehive-case5.png" alt="TheHive : cas #5 SSH Brute-Force cree"><figcaption><b>6 · Le cas d'incident</b>TheHive ouvre <b>automatiquement</b> un cas enrichi (tags <code>T1110</code>, <code>SOAR-auto</code>), créé par le compte de service <code>shuffle@soc-lab.local</code>.</figcaption></figure>
+
+    <figure class="shot"><img src="captures/30-discord-cas5.png" alt="Notification Discord : nouvel incident SOC"><figcaption><b>7 · La notification</b>En quelques secondes, l'analyste reçoit sur Discord un résumé&nbsp;: IP attaquante, règle Wazuh, scores AbuseIPDB &amp; VirusTotal, numéro du cas.</figcaption></figure>
+
+    <figure class="shot"><img src="captures/21-thehive-case4-malveillante.png" alt="TheHive : cas #4 IP malveillante 103.186.128.10"><figcaption><b>Bonus · Menace réelle</b>J'ai aussi fait passer une <b>vraie IP malveillante</b> (<code>103.186.128.10</code>) dans le pipeline&nbsp;: AbuseIPDB <b>100/100</b>, VirusTotal <b>8 moteurs</b>, FAI identifié. Le pipeline fonctionne sur de la menace réelle, pas seulement en test.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 10 A COMPLETER -->
+<section id="acompleter">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Captures à compléter</h2></div>
+    <p class="sec-sub">Les 7 captures du dashboard sont déjà intégrées dans le rapport. Pour qu'il soit complet, voici les quelques vues qu'il me reste à prendre — surtout côté terminal (attaquant / Windows), que le dashboard ne montre pas.</p>
+    <div class="todo-shot"><span class="tag">Capture A</span><div class="ctxt"><div class="cap-t">Terminal Kali — nxc trouve le mot de passe</div><div class="cap-d">La ligne <code>[+] ...\labvictim:Summer2026!</code> en vert. Test 1.</div></div></div>
+    <div class="todo-shot"><span class="tag">Capture B</span><div class="ctxt"><div class="cap-t">Dashboard — règles 100020 &amp; 100021</div><div class="cap-d">Filtre <code>rule.id:100020 or rule.id:100021</code>, les deux alertes PowerShell niveau 12. Test 2.</div></div></div>
+    <div class="todo-shot"><span class="tag">Capture C</span><div class="ctxt"><div class="cap-t">Windows — LSASS « DENIED:5 » + wazuh-logtest</div><div class="cap-d">Le blocage LSA et la règle niveau 14 T1003.001 dans logtest. Test 3.</div></div></div>
+    <div class="todo-shot"><span class="tag">Capture D</span><div class="ctxt"><div class="cap-t">Dashboard — règle 100040 (tâche planifiée)</div><div class="cap-d">Filtre <code>rule.id:100040</code>, « Tâche planifiée créée » niveau 10. Test 4.</div></div></div>
+    <div class="todo-shot"><span class="tag">Capture E</span><div class="ctxt"><div class="cap-t">Dashboard — règle 100080 (altération Defender)</div><div class="cap-d">Filtre <code>rule.id:100080</code>, « Altération de Defender » niveau 13. Test 5.</div></div></div>
+    <div class="note">Pour les ajouter&nbsp;: dis-moi quand tu as pris chaque capture, envoie-la moi, et je l'intègre à la bonne place dans le rapport (comme les 7 autres).</div>
+  </div>
+</section>
+
+<!-- 11 SUITE -->
+<section id="suite" class="alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">11</span><h2>Ce qu'il me reste à faire</h2></div>
+    <p class="sec-sub">La détection ET la réponse automatisée (SOAR) sont terminées. Voici ce qui a été réalisé — et les dernières étapes de publication.</p>
+    <div class="grid cols-2">
+      <div class="card"><span class="chip ok">✓ Étape 6</span><h3 style="font-size:1.08rem;margin:.5rem 0 .3rem">Construire la VM SOAR</h3><p style="font-size:.9rem;color:var(--muted)">Ubuntu Server + Docker &amp; Docker Compose (<code>192.168.10.30</code> + NAT), hébergeant TheHive et Shuffle. <strong>Fait.</strong></p></div>
+      <div class="card"><span class="chip ok">✓ Étape 7</span><h3 style="font-size:1.08rem;margin:.5rem 0 .3rem">TheHive + Shuffle + enrichissement</h3><p style="font-size:.9rem;color:var(--muted)">Les alertes de brute force partent vers un webhook Shuffle → enrichissement AbuseIPDB &amp; VirusTotal → création d'un cas TheHive → notification Discord. <strong>Pipeline opérationnel.</strong></p></div>
+      <div class="card"><span class="chip ok">✓ Étape 8</span><h3 style="font-size:1.08rem;margin:.5rem 0 .3rem">Test de bout en bout</h3><p style="font-size:.9rem;color:var(--muted)">Validé avec une vraie attaque hydra depuis Kali → cas d'incident enrichi créé <strong>automatiquement</strong> dans TheHive + notification Discord, sans action manuelle. <strong>Fait.</strong></p></div>
+      <div class="card"><span class="chip warn">⏳ Étapes 9–10</span><h3 style="font-size:1.08rem;margin:.5rem 0 .3rem">Publication &amp; mise en valeur</h3><p style="font-size:.9rem;color:var(--muted)">Rapport d'incident, playbook et couche ATT&amp;CK Navigator <strong>faits</strong>. Reste la mise en valeur sur <strong>GitHub</strong>, le <strong>CV</strong> et <strong>LinkedIn</strong>.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Lab SOC &amp; SOAR · Arwa LAOUINI · journal de bord mis à jour le 08/12/2026 · avancement ~95&nbsp;% (détection + SOAR terminés ; reste la publication GitHub / CV / LinkedIn).
+  </div>
+</footer>

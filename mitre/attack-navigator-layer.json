@@ -1,0 +1,53 @@
+{
+  "name": "Lab SOC+SOAR — Couverture de détection",
+  "versions": {
+    "attack": "15",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques MITRE ATT&CK détectées par le lab Wazuh + Sysmon (10 règles custom) et traitées par le SOAR Shuffle/TheHive/Discord. Le score correspond au niveau de sévérité Wazuh. Auteur : Arwa LAOUINI.",
+  "filters": {
+    "platforms": ["Windows", "Linux"]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false
+  },
+  "hideDisabled": false,
+  "techniques": [
+    { "techniqueID": "T1110", "tactic": "credential-access", "score": 65, "enabled": true, "comment": "Wazuh 100010 — brute force SMB (nxc) ; + brute force SSH (SOAR / hydra). Niveau 10." },
+    { "techniqueID": "T1110.001", "tactic": "credential-access", "score": 65, "enabled": true, "comment": "Password Guessing — brute force SSH sur root (hydra), traité par le playbook SOAR. Niveau 10." },
+    { "techniqueID": "T1078", "tactic": "defense-evasion", "score": 100, "enabled": true, "comment": "Wazuh 100011 — connexion réussie après brute force = compromission (kill chain). Niveau 14." },
+    { "techniqueID": "T1059.001", "tactic": "execution", "score": 82, "enabled": true, "comment": "Wazuh 100020 (PowerShell encodé) + 100021 (downloader). Niveau 12." },
+    { "techniqueID": "T1105", "tactic": "command-and-control", "score": 82, "enabled": true, "comment": "Wazuh 100060 (certutil / bitsadmin) + 100021 (IEX DownloadString). Niveau 12." },
+    { "techniqueID": "T1003.001", "tactic": "credential-access", "score": 100, "enabled": true, "comment": "Wazuh 100030 — accès mémoire LSASS. Niveau 14 (bloqué par LSA Protection)." },
+    { "techniqueID": "T1053.005", "tactic": "persistence", "score": 65, "enabled": true, "comment": "Wazuh 100040 — création de tâche planifiée (EID 4698). Niveau 10." },
+    { "techniqueID": "T1547.001", "tactic": "persistence", "score": 82, "enabled": true, "comment": "Wazuh 100050 — clé de registre Run (Sysmon EID 13). Niveau 12." },
+    { "techniqueID": "T1087", "tactic": "discovery", "score": 82, "enabled": true, "comment": "Wazuh 100070 — rafale de reconnaissance (net user...). Niveau 12." },
+    { "techniqueID": "T1082", "tactic": "discovery", "score": 82, "enabled": true, "comment": "Wazuh 100070 — systeminfo. Niveau 12." },
+    { "techniqueID": "T1016", "tactic": "discovery", "score": 82, "enabled": true, "comment": "Wazuh 100070 — ipconfig. Niveau 12." },
+    { "techniqueID": "T1562.001", "tactic": "defense-evasion", "score": 90, "enabled": true, "comment": "Wazuh 100080 — altération de Defender (désactivation / exclusions). Niveau 13." }
+  ],
+  "gradient": {
+    "colors": ["#f6c453", "#e8743b", "#b3261e"],
+    "minValue": 60,
+    "maxValue": 100
+  },
+  "legendItems": [
+    { "label": "Niveau 10 — élevé", "color": "#f6c453" },
+    { "label": "Niveau 12 — haute sévérité", "color": "#e8743b" },
+    { "label": "Niveau 13-14 — critique", "color": "#b3261e" }
+  ],
+  "metadata": [],
+  "links": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#205b6b",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubtechniquesWithParent": false
+}
