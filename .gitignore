@@ -21,3 +21,8 @@ desktop.ini
 
 # === Perso — usage personnel, ne JAMAIS publier ===
 perso/
+
+# === Aperçu local (non publié) ===
+_preview/
+preview.html
+.claude/
