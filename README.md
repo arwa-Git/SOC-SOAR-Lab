@@ -79,8 +79,6 @@ graph TB
 | `100070` | Rafale de reconnaissance (`net user`, `systeminfo`, `ipconfig`) | T1087 · T1082 · T1016 | 12 |
 | `100080` | Altération de Windows Defender | T1562.001 | 13 |
 
-> Règles de support : `100031` (tuning LSASS), `100071` (base reconnaissance), `100090` (détection EICAR).
-
 ---
 
 ## ⚙️ Pipeline SOAR — réponse automatisée
@@ -100,7 +98,7 @@ flowchart LR
 **Détails clés :**
 - Le filtre porte sur `rule.description` (contient « brute force ») et **non** sur un ID de règle codé en dur → plus robuste, car Wazuh peut émettre plusieurs IDs pour une même attaque.
 - Le cas TheHive est enrichi : score AbuseIPDB, détections VirusTotal, ISP, pays.
-- Validé de bout en bout avec une **vraie attaque hydra** depuis Kali → cas créé + notif Discord, **sans aucune action manuelle**.
+- Validé de bout en bout avec une **vraie attaque hydra** depuis Kali → cas créé + notification Discord, **sans aucune action manuelle**.
 
 ---
 
@@ -126,28 +124,12 @@ flowchart LR
 ## 📁 Structure du dépôt
 
 ```
-soc-soar-lab/
-├── README.md                ← ce fichier (la vitrine)
-├── rapport-soc-lab.html     ← rapport complet du projet (10 sections)
-├── guide-soar.html          ← guide d'installation SOAR
-├── detection-rules/         ← les 10 règles Wazuh custom
-├── soar-workflow/           ← le workflow Shuffle (export JSON, sans secrets)
-├── mitre/                   ← la couche ATT&CK Navigator
-├── reports/                 ← rapport d'incident + playbook (exports)
-└── captures/                ← captures d'écran (preuves)
+SOC-SOAR-Lab/
+├── README.md                         ← ce fichier (la vitrine)
+├── mitre/
+│   └── attack-navigator-layer.json   ← couche de couverture MITRE ATT&CK
+└── captures/                         ← captures d'écran (preuves)
 ```
-
----
-
-## 📄 Livrables
-
-| Livrable | Description |
-|----------|-------------|
-| **Rapport complet du projet** | [`rapport-soc-lab.html`](rapport-soc-lab.html) — le projet de A à Z en 10 sections (architecture, construction, tests, kill chain, 10 règles, leçons). |
-| **Guide d'installation SOAR** | [`guide-soar.html`](guide-soar.html) — déploiement de la VM SOAR, TheHive & Shuffle, tests de bout en bout. |
-| **Rapport d'incident** `INC-2026-1207-01` | Analyse complète d'un incident de brute force SSH (chronologie, détection, MITRE, réponse, recommandations). |
-| **Playbook** `PB-SSH-BRUTEFORCE-01` | Runbook du workflow SOAR (étapes, interprétation des scores, actions analyste, gestion des erreurs). |
-| **Couche ATT&CK Navigator** | Visualisation de la couverture de détection. |
 
 ---
 
@@ -157,32 +139,19 @@ soc-soar-lab/
 - Écriture de **règles de détection personnalisées**
 - **Mapping MITRE ATT&CK** (techniques & sous-techniques)
 - **Automatisation SOAR** (workflows, API REST, enrichissement par renseignement sur les menaces)
-- **Gestion d'incidents** (TheHive, rapport, playbook)
+- **Gestion d'incidents** (TheHive, rapport d'incident, playbook)
 - **Simulation d'attaques** (red team de base : hydra, netexec)
 - Analyse de **logs Windows / Sysmon**
 - **Documentation** & **versionnement Git**
 
 ---
 
-## 📚 Ce que j'ai appris
-
-Quelques points de débogage marquants (détaillés dans le [rapport complet](rapport-soc-lab.html), section 08) :
-
-- **`if_group` plutôt que `decoded_as`** : ancrer une règle sur le groupe `sysmon` au lieu du décodeur brut — une bonne règle s'appuie sur le travail déjà fait par Wazuh.
-- **Le contexte administrateur compte** : `certutil`, `schtasks`, `Set-MpPreference` exigent une session élevée, sinon aucune alerte.
-- **Backslashes doublés** : Wazuh stocke les chemins de registre avec `\\` doublés → le regex devait utiliser `\\+`.
-- **Filtre SOAR robuste** : filtrer sur la description de l'alerte plutôt que sur un ID de règle codé en dur.
-- **La défense qui marche** : la protection LSA bloque le dump LSASS, l'ASR bloque `certutil` — ce ne sont pas des bugs, ce sont des contrôles de sécurité efficaces.
-
----
-
 ## 👤 Auteur
 
 **Arwa LAOUINI** — Analyste SOC junior
-🔗 LinkedIn : `<ton-lien-linkedin>`
 
 ---
 
 ## ⚠️ Note de sécurité
 
-Ce dépôt **ne contient aucun secret**. Les clés API (AbuseIPDB, VirusTotal), le webhook Discord et les mots de passe ont été remplacés par des placeholders (`<TON_API_KEY>`). Voir [`.gitignore`](.gitignore) et [`soar-workflow/README.md`](soar-workflow/README.md).
+Ce dépôt ne contient **aucun secret**. Les clés API (AbuseIPDB, VirusTotal, TheHive), le webhook Discord et les mots de passe sont exclus du versionnement — voir [`.gitignore`](.gitignore).
