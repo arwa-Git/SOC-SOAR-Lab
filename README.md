@@ -12,30 +12,23 @@ Le schéma ci-dessous suit un **incident de bout en bout**, étape par étape (l
 
 ```mermaid
 flowchart TB
-  KALI["🔴 Kali Linux<br/><i>Attaquant · 192.168.10.50</i>"]:::attacker
-  WIN["🪟 Windows 10<br/><i>Agent Wazuh + Sysmon · .20</i>"]:::host
-  WAZUH["🛡️ Wazuh Manager<br/><i>SIEM · 192.168.10.10</i>"]:::siem
-  SHUFFLE["⚙️ Shuffle<br/><i>SOAR · 192.168.10.30</i>"]:::soar
-  NET["🌐 Internet<br/><i>AbuseIPDB · VirusTotal</i>"]:::ext
-  THEHIVE["📋 TheHive<br/><i>Gestion des cas · 192.168.10.30</i>"]:::soar
-  DISCORD["💬 Discord"]:::ext
-  ANALYST["👤 Analyste SOC"]:::analyst
+  KALI["🔴 Kali Linux<br/><i>Attaquant · 192.168.10.50</i>"]
+  WIN["🪟 Windows 10<br/><i>Agent Wazuh + Sysmon · .20</i>"]
+  WAZUH["🛡️ Wazuh Manager<br/><i>SIEM · 192.168.10.10</i>"]
+  SHUFFLE["⚙️ Shuffle<br/><i>SOAR · 192.168.10.30</i>"]
+  NET["🌐 Internet<br/><i>AbuseIPDB · VirusTotal</i>"]
+  THEHIVE["📋 TheHive<br/><i>Gestion des cas · 192.168.10.30</i>"]
+  DISCORD["💬 Discord"]
+  ANALYST["👤 Analyste SOC"]
 
-  WIN -->|"1 . Envoi des logs"| WAZUH
-  KALI -->|"1 . Attaque (brute force)"| WAZUH
-  WAZUH -->|"2 . Alerte (webhook)"| SHUFFLE
-  SHUFFLE -->|"3 . Enrichissement de l'IOC"| NET
-  SHUFFLE -->|"4 . Création du cas"| THEHIVE
-  SHUFFLE -->|"5 . Notification"| DISCORD
-  DISCORD -->|"6 . Alerte de l'analyste"| ANALYST
-  ANALYST -->|"7 . Investigation"| THEHIVE
-
-  classDef attacker fill:#ffe0e0,stroke:#c0392b,color:#1f2328;
-  classDef host fill:#e0ecff,stroke:#2980b9,color:#1f2328;
-  classDef siem fill:#e0f5e8,stroke:#27ae60,color:#1f2328;
-  classDef soar fill:#efe0f5,stroke:#8e44ad,color:#1f2328;
-  classDef ext fill:#fff3d6,stroke:#d4a72c,color:#1f2328;
-  classDef analyst fill:#eceff1,stroke:#607d8b,color:#1f2328;
+  WIN -->|"1. Envoi des logs"| WAZUH
+  KALI -->|"1. Attaque brute force"| WAZUH
+  WAZUH -->|"2. Alerte webhook"| SHUFFLE
+  SHUFFLE -->|"3. Enrichissement IOC"| NET
+  SHUFFLE -->|"4. Creation du cas"| THEHIVE
+  SHUFFLE -->|"5. Notification"| DISCORD
+  DISCORD -->|"6. Alerte analyste"| ANALYST
+  ANALYST -->|"7. Investigation"| THEHIVE
 ```
 
 ---
